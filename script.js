@@ -22,11 +22,53 @@ document.querySelectorAll('.reveal').forEach((element) => observer.observe(eleme
 
 const form = document.querySelector('.booking-form');
 const message = document.querySelector('.form-message');
-form.addEventListener('submit', (event) => {
+
+const setFormMessage = (text, isError = false) => {
+  message.textContent = text;
+  message.classList.toggle('is-error', isError);
+};
+
+form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  const name = form.querySelector('input[type="text"]').value.trim();
-  message.textContent = `${name || 'Спасибо'}! Заявка принята — мы скоро свяжемся с вами.`;
-  form.reset();
+  const formData = new FormData(form);
+  const name = String(formData.get('name') || '').trim();
+  const phone = String(formData.get('phone') || '').trim();
+  const date = String(formData.get('date') || '').trim();
+  const time = String(formData.get('time') || '').trim();
+
+  if (!name || !phone || !date || !time) {
+    setFormMessage('Заполните все поля, чтобы отправить бронь.', true);
+    return;
+  }
+  if (!/^[+\d][\d\s()\-]{7,}$/.test(phone)) {
+    setFormMessage('Проверьте номер телефона.', true);
+    return;
+  }
+  const submitButton = form.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  setFormMessage('Отправляем заявку...');
+
+  try {
+    const response = await fetch('/.netlify/functions/send-booking', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name,
+        phone,
+        date,
+        time
+      })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error('Telegram API error');
+    setFormMessage(`${name}, заявка отправлена. Мы скоро свяжемся с вами.`);
+    form.reset();
+  } catch (error) {
+    console.error('Ошибка отправки брони:', error);
+    setFormMessage('Не удалось отправить бронь. Проверьте сеть и попробуйте ещё раз.', true);
+  } finally {
+    submitButton.disabled = false;
+  }
 });
 
 const menuToggle = document.querySelector('.menu-toggle');
