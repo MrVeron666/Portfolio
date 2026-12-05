@@ -1,7 +1,7 @@
 {
-  "name": "wibecoding",
+  "name": "kettle-and-bloom",
   "version": "1.0.0",
-  "description": "",
+  "description": "Сайт кофейни Kettle & Bloom с бронированием столика через Telegram",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/MrVeron666/Portfolio.git"
